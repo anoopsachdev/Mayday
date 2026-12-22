@@ -1,0 +1,4 @@
+# Send only the shop's code to Docker.
+*
+!shop
+**/__pycache__

@@ -1,0 +1,64 @@
+name: mayday
+
+x-shop: &shop
+  image: mayday-shop
+  build:
+    context: .
+    dockerfile: shop/Dockerfile
+  volumes:
+    - telemetry:/data
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+
+services:
+  gateway:
+    <<: *shop
+    environment:
+      SERVICE: gateway
+      TELEMETRY_DB_PATH: /data/telemetry.db
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      orders:
+        condition: service_healthy
+
+  orders:
+    <<: *shop
+    environment:
+      SERVICE: orders
+      TELEMETRY_DB_PATH: /data/telemetry.db
+      ORDERS_DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      payments:
+        condition: service_healthy
+
+  payments:
+    <<: *shop
+    environment:
+      SERVICE: payments
+      TELEMETRY_DB_PATH: /data/telemetry.db
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - orders-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  telemetry:
+  orders-data:
