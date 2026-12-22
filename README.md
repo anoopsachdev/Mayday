@@ -4,7 +4,8 @@ An on-call incident investigator. When an alert fires, Mayday tests theories aga
 logs, metrics and recent deployments, names the likely root cause with evidence, and
 proposes one fix that runs only after an engineer approves it.
 
-**Status: Milestone 0, discovery. There is no application code yet.**
+**Status: Milestone 1, in progress. The demo shop is built. The faults, cases and
+investigator are not. Mentor discovery sessions are still to be held.**
 
 ## Results
 
@@ -20,7 +21,32 @@ This metric still has to be agreed with the mentor in discovery session 1.
 
 ## Run it locally
 
-Not available yet. Goal: replay mode running in under 10 minutes.
+The investigator isn't built yet. Goal: replay mode running in under 10 minutes.
+
+To run the demo shop you need Docker. **The Docker setup has not been tested yet.**
+
+1. Copy `.env.example` to `.env` and fill in the three `POSTGRES_` values.
+2. Start the shop:
+
+   ```bash
+   docker compose up --build --wait
+   ```
+
+3. Send it traffic, after installing the packages below:
+
+   ```bash
+   .venv/bin/python -m shop.traffic.run --rate 5 --seconds 30
+   ```
+
+To run the tests, which need neither Docker nor Postgres:
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+```
+
+```bash
+.venv/bin/pytest
+```
 
 ## Repository layout
 
@@ -39,6 +65,7 @@ Not available yet. Goal: replay mode running in under 10 minutes.
 
 - [Build plan](docs/Mayday_Build_Plan.pdf)
 - [Decisions and open questions](docs/DECISIONS.md)
+- [Code walkthrough](docs/CODE_WALKTHROUGH.md)
 - [Discovery notes template](docs/discovery/TEMPLATE.md)
 - [Scorecard](docs/SCORECARD.md)
 
