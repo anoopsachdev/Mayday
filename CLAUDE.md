@@ -10,8 +10,17 @@ evidence, and proposes one fix that runs only after an engineer approves it.
 - **Current milestone: M0 (Discover). No application code yet.**
 
 Full plan: `docs/Mayday_Build_Plan.pdf`. The three sections below are copied from it
-(sections 1, 2 and 6). Changes to the plan are tracked in `docs/DECISIONS.md`;
-check there for the status of each one before relying on it.
+(sections 1, 2 and 6). Accepted changes in `docs/DECISIONS.md` override the plan and
+the copied sections. Read that file every session. The ones that affect the rules here:
+
+- Rollback means returning a service to a previous healthy release, code and config
+  together, not config only (D1).
+- Freeze the held-out set by the end of M2. Never add to it or change it after that (D2).
+- Held-out labels stay outside this repo until scoring. Never ask for them or read
+  them while building or tuning. This includes the mentor's blind cases (D3, D5).
+- "Unknown cause" cases may use a few extra fault injectors. Agree the list with Anoop
+  before building them (D6).
+- The public site is replay-only (C2).
 
 ## 1. Rules for Claude Code
 
