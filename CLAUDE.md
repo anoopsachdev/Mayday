@@ -7,7 +7,8 @@ evidence, and proposes one fix that runs only after an engineer approves it.
 - Owner: Anoop Singh Sachdev, solo project, Xebia FDE Launchpad
 - User: an on-call engineer, played by a Xebia mentor
 - Deadline: 5 January 2027
-- **Current milestone: M0 (Discover). No application code yet.**
+- **Current milestone: M1 (Data and evals).** M0 is still open: Anoop deferred the mentor
+  sessions on 22 December 2026 and lifted rule 2 so building can start (D19).
 
 Full plan: `docs/Mayday_Build_Plan.pdf`. The three sections below are copied from it
 (sections 1, 2 and 6). Accepted changes in `docs/DECISIONS.md` override the plan and

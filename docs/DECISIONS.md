@@ -34,6 +34,7 @@ until they are accepted.
 | D16 | Variants of one recording could land in both dev and held-out | Never share a recording across the split. See `docs/design/case-format.md` | Proposed |
 | D17 | Blind cases could upset the 48/6/6 mix | The blind designer makes one per fault type, one false alarm and one unknown | Proposed |
 | D18 | B0 names a service but the plan doesn't say how it picks a fault type | Latest release in the last 60 minutes: `bad_config` if config changed, else `code_regression`. No release: the service with the most errors, and `slow_dependency` | Proposed |
+| D19 | The mentor isn't available before 24 December, so rule 2 blocks all code | Build first and defer the mentor sessions. They are still required before 5 January, and nobody writes mentor notes or results in the meantime | Accepted 2026-12-22 |
 
 ## Cuts
 
