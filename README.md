@@ -4,8 +4,8 @@ An on-call incident investigator. When an alert fires, Mayday tests theories aga
 logs, metrics and recent deployments, names the likely root cause with evidence, and
 proposes one fix that runs only after an engineer approves it.
 
-**Status: Milestone 1, in progress. The demo shop is built. The faults, cases and
-investigator are not. Mentor discovery sessions are still to be held.**
+**Status: Milestone 1, in progress. The demo shop and its faults are built. The cases
+and investigator are not. Mentor discovery sessions are still to be held.**
 
 ## Results
 
@@ -38,7 +38,18 @@ To run the demo shop you need Docker.
    .venv/bin/python -m shop.traffic.run --rate 5 --seconds 30
    ```
 
-4. Stop it. The data is kept:
+4. Break it on purpose, one fault at a time, and check the symptoms. Leave out the last
+   word to check every fault:
+
+   ```bash
+   METRICS_INTERVAL_SECONDS=2 docker compose up -d --wait
+   ```
+
+   ```bash
+   .venv/bin/python -m faults.check slow_dependency
+   ```
+
+5. Stop it. The data is kept:
 
    ```bash
    docker compose down
