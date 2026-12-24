@@ -23,7 +23,7 @@ This metric still has to be agreed with the mentor in discovery session 1.
 
 The investigator isn't built yet. Goal: replay mode running in under 10 minutes.
 
-To run the demo shop you need Docker. **The Docker setup has not been tested yet.**
+To run the demo shop you need Docker.
 
 1. Copy `.env.example` to `.env` and fill in the three `POSTGRES_` values.
 2. Start the shop:
@@ -32,10 +32,16 @@ To run the demo shop you need Docker. **The Docker setup has not been tested yet
    docker compose up --build --wait
    ```
 
-3. Send it traffic, after installing the packages below:
+3. Send it traffic, after installing the packages below. Every checkout should return 201:
 
    ```bash
    .venv/bin/python -m shop.traffic.run --rate 5 --seconds 30
+   ```
+
+4. Stop it. The data is kept:
+
+   ```bash
+   docker compose down
    ```
 
 To run the tests, which need neither Docker nor Postgres:
