@@ -20,7 +20,8 @@ venv/
 htmlcov/
 *.egg-info/
 
-# Local databases
+# Local data and databases
+data/
 *.sqlite
 *.sqlite3
 *.db
