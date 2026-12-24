@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from shop.common import store
-from shop.orders import db
+from shop.orders import db, pricing, report_job
 
 CHECKOUT = {"customer_email": "customer1@example.com", "item": "mug", "quantity": 2}
 
@@ -17,7 +17,10 @@ CHECKOUT = {"customer_email": "customer1@example.com", "item": "mug", "quantity"
 def shop(tmp_path, monkeypatch):
     """The gateway's client, plus a dict of saved orders and one of broken hosts."""
     monkeypatch.setenv("TELEMETRY_DB_PATH", str(tmp_path / "telemetry.db"))
+    monkeypatch.setenv("SWITCHES_PATH", str(tmp_path / "switches.json"))
     orders, broken = {}, {}
+
+    prices = {"mug": 1200, "backpack": 6500}
 
     def save_order(email, item, quantity, total_cents):
         orders[len(orders) + 1] = "pending"
@@ -26,7 +29,10 @@ def shop(tmp_path, monkeypatch):
     monkeypatch.setattr(db, "start", lambda: None)
     monkeypatch.setattr(db, "stop", lambda: None)
     monkeypatch.setattr(db, "connections_in_use", lambda: 0)
+    monkeypatch.setattr(db, "get_price", prices.__getitem__)
     monkeypatch.setattr(db, "save_order", save_order)
+    monkeypatch.setattr(report_job, "start", lambda telemetry: None)
+    monkeypatch.setattr(report_job, "stop", lambda: None)
     monkeypatch.setattr(db, "set_status", orders.__setitem__)
 
     # Reload so each test gets fresh apps that use the fakes above.
@@ -58,7 +64,12 @@ def test_checkout_is_paid_and_traceable(shop):
     gateway, orders, _, modules = shop
     reply = gateway.post("/checkout", json={**CHECKOUT, "discount_code": "WELCOME10"})
     assert reply.status_code == 201
-    assert reply.json() == {"order_id": 1, "total_cents": 2160, "status": "paid"}
+    assert reply.json() == {
+        "order_id": 1,
+        "total_cents": 2160,
+        "status": "paid",
+        "loyalty_points": 20,
+    }
     assert orders == {1: "paid"}
 
     for module in modules.values():
@@ -99,7 +110,7 @@ def test_crash_is_logged_with_its_stack(shop, monkeypatch):
     def crash(*args):
         raise KeyError("discount")
 
-    monkeypatch.setattr(modules["orders"], "price", crash)
+    monkeypatch.setattr(pricing, "total", crash)
     assert gateway.post("/checkout", json=CHECKOUT).status_code == 502
     assert modules["orders"].telemetry.errors == 1
     modules["orders"].telemetry.save_logs()

@@ -5,6 +5,7 @@ import os
 from psycopg_pool import ConnectionPool
 
 MAX_CONNECTIONS = 10
+FIRST_PRICES = [("mug", 1200), ("notebook", 800), ("backpack", 6500), ("lamp", 3400)]
 
 # open=False: connect when the service starts, not when this file is imported.
 pool = ConnectionPool(
@@ -30,6 +31,16 @@ def start() -> None:
                    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
                )"""
         )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS products (
+                   item TEXT PRIMARY KEY,
+                   price_cents INTEGER
+               )"""
+        )
+        for product in FIRST_PRICES:
+            connection.execute(
+                "INSERT INTO products VALUES (%s, %s) ON CONFLICT DO NOTHING", product
+            )
 
 
 def stop() -> None:
@@ -39,6 +50,16 @@ def stop() -> None:
 def connections_in_use() -> int:
     stats = pool.get_stats()
     return stats.get("pool_size", 0) - stats.get("pool_available", 0)
+
+
+def get_price(item: str) -> int:
+    with pool.connection() as connection:
+        row = connection.execute(
+            "SELECT price_cents FROM products WHERE item = %s", (item,)
+        ).fetchone()
+    if row is None:
+        raise LookupError(item)
+    return row[0]
 
 
 def save_order(email: str, item: str, quantity: int, total_cents: int) -> int:

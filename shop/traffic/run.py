@@ -15,9 +15,9 @@ ITEMS = ["mug", "notebook", "backpack", "lamp"]
 CODES = [None, None, None, "WELCOME10", "WINTER20"]
 
 
-def make_checkout(rng: random.Random) -> dict:
+def make_checkout(rng: random.Random, customer: str | None = None) -> dict:
     return {
-        "customer_email": f"customer{rng.randint(1, 500)}@example.com",
+        "customer_email": customer or f"customer{rng.randint(1, 500)}@example.com",
         "item": rng.choice(ITEMS),
         "quantity": rng.randint(1, 3),
         "discount_code": rng.choice(CODES),
@@ -31,7 +31,9 @@ def send(client: httpx.Client, body: dict) -> str:
         return type(error).__name__
 
 
-def run(url: str, rate: float, seconds: float, seed: int) -> Counter:
+def run(
+    url: str, rate: float, seconds: float, seed: int, customer: str | None = None
+) -> Counter:
     """Send rate * seconds checkouts and count the results by status."""
     rng = random.Random(seed)
     start = time.monotonic()
@@ -41,7 +43,7 @@ def run(url: str, rate: float, seconds: float, seed: int) -> Counter:
             for number in range(round(rate * seconds)):
                 # Aim for exact send times, so slow replies don't lower the rate.
                 time.sleep(max(0, start + number / rate - time.monotonic()))
-                waiting.append(workers.submit(send, client, make_checkout(rng)))
+                waiting.append(workers.submit(send, client, make_checkout(rng, customer)))
     return Counter(result.result() for result in waiting)
 
 
@@ -51,5 +53,6 @@ if __name__ == "__main__":
     parser.add_argument("--rate", type=float, default=5, help="checkouts per second")
     parser.add_argument("--seconds", type=float, default=30)
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--customer", help="send everything as this one customer")
     args = parser.parse_args()
-    print(dict(run(args.url, args.rate, args.seconds, args.seed)))
+    print(dict(run(args.url, args.rate, args.seconds, args.seed, args.customer)))

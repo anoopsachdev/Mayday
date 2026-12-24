@@ -1,5 +1,7 @@
 """What every shop service shares: request logging, health check and calls."""
 
+import asyncio
+import random
 import time
 import traceback
 import uuid
@@ -9,7 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from shop.common import store
+from shop.common import store, switches
 from shop.common.telemetry import Telemetry
 
 
@@ -32,6 +34,8 @@ def make_app(telemetry: Telemetry, first_config: dict, on_start=None, on_stop=No
         if on_stop:
             on_stop()
 
+    leaked: list[bytes] = []  # only grows while the memory_leak switch is on
+
     app = FastAPI(title=service, lifespan=lifespan)
 
     @app.middleware("http")
@@ -43,6 +47,10 @@ def make_app(telemetry: Telemetry, first_config: dict, on_start=None, on_stop=No
         request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
         request.state.request_id = request_id
         start = time.monotonic()
+        if overload := switches.get("host", "overloaded"):
+            await asyncio.sleep(random.uniform(*overload["seconds"]))
+        if leak := switches.get(service, "memory_leak"):
+            leaked.append(random.randbytes(int(leak["mb_per_request"] * 1_000_000)))
         try:
             response = await call_next(request)
         except Exception as error:
@@ -50,7 +58,7 @@ def make_app(telemetry: Telemetry, first_config: dict, on_start=None, on_stop=No
                 "ERROR",
                 f"unhandled {type(error).__name__}: {error}",
                 request_id=request_id,
-                stack=traceback.format_exc(),
+                stack="".join(traceback.format_exception(error, limit=-3)),
             )
             response = JSONResponse({"detail": "internal error"}, status_code=500)
 

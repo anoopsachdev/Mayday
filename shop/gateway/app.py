@@ -1,12 +1,16 @@
 """Gateway: the shop's front door. Passes each checkout to orders."""
 
+import random
+import time
+
 import httpx
 from fastapi import HTTPException, Request
 from pydantic import BaseModel, Field
 
-from shop.common import store
+from shop.common import store, switches
 from shop.common.service import call, make_app
 from shop.common.telemetry import Telemetry
+from shop.gateway import loyalty
 
 telemetry = Telemetry("gateway")
 app = make_app(
@@ -22,19 +26,35 @@ class Checkout(BaseModel):
     discount_code: str | None = None
 
 
+def lose_some_requests() -> None:
+    """Pretend the network to orders dropped this request, if that switch is on."""
+    loss = switches.get("gateway", "network_loss")
+    if loss and random.random() < loss["share"]:
+        time.sleep(1)
+        raise httpx.ConnectTimeout("no reply to connection attempt")
+
+
 @app.post("/checkout", status_code=201)
 def checkout(body: Checkout, request: Request):
     config = store.current_release("gateway")["config"]
     request_id = request.state.request_id
+    count_points = loyalty.points
+    if switches.get("gateway", "new_code"):
+        count_points = loyalty.points_v2
+    points = count_points(body.quantity)
+
     try:
-        return call(
+        lose_some_requests()
+        order = call(
             config["ORDERS_URL"] + "/orders",
             body.model_dump(),
             request_id,
             config["ORDERS_TIMEOUT_SECONDS"],
         )
-    except httpx.TimeoutException:
-        telemetry.log("ERROR", "orders timed out", request_id=request_id)
+        return {**order, "loyalty_points": points}
+    except httpx.TimeoutException as error:
+        reason = f"{type(error).__name__}: {error}"
+        telemetry.log("ERROR", f"orders timed out: {reason}", request_id=request_id)
         raise HTTPException(504, "orders timed out") from None
     except httpx.HTTPStatusError as error:
         status = error.response.status_code
