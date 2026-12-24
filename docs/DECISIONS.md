@@ -29,7 +29,7 @@ until they are accepted.
 | D11 | Masking could hide a rotated credential | Show "changed" without the value | Accepted 2026-12-22 |
 | D12 | A bad credential can also be a bad config | Write a labelling tie-break rule | Accepted 2026-12-22 |
 | D13 | The plan implies a wrong payments URL is a gateway fault, but orders calls payments | Blame orders for that fault. See `docs/design/faults.md` | Proposed |
-| D14 | D6 needs a named list of extra faults | Use U1 to U6 in `docs/design/faults.md`, for the unknown cases only | Proposed |
+| D14 | D6 needs a named list of extra faults | Use U1 to U6 in `docs/design/faults.md`, for the unknown cases only | Accepted 2026-12-24 |
 | D15 | Labels can't tell a false alarm from an unknown cause | Add a `status` field. See `docs/design/labelling.md` | Proposed |
 | D16 | Variants of one recording could land in both dev and held-out | Never share a recording across the split. See `docs/design/case-format.md` | Proposed |
 | D17 | Blind cases could upset the 48/6/6 mix | The blind designer makes one per fault type, one false alarm and one unknown | Proposed |

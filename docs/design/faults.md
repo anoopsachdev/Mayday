@@ -85,9 +85,9 @@ payments, because of the shop's design. List this under limitations.
 | F5 | Log lines were delivered twice, doubling the error count | The true error rate is normal |
 | F6 | A normal release caused a short restart | The service recovered within a minute |
 
-## Unknown causes (6 cases, status `unsure`): NEEDS APPROVAL
+## Unknown causes (6 cases, status `unsure`)
 
-Rule 9 says to ask before adding fault types. These are used for these six cases only.
+Approved on 24 December 2026 (D14). These are used for these six cases only.
 
 | # | Cause | What it could be mistaken for |
 |---|---|---|
